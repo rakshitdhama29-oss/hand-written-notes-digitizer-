@@ -1,0 +1,575 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Handwritten Notes Digitizer</title>
+  <meta name="description" content="Turn handwritten notes into searchable text, right in your browser." />
+  <meta name="theme-color" content="#3b82f6" />
+  <meta name="author" content="Rakshit Dhama, Rajat Singh, Krish Baisla, Madhur Vaibhav" />
+  <style>
+    :root{
+      --bg: #0b0d10;
+      --panel: #12161b;
+      --panel-2: #0e1216;
+      --text: #e7edf4;
+      --muted: #a9b4c0;
+      --brand: #3b82f6;
+      --brand-2: #60a5fa;
+      --accent: #22c55e;
+      --danger: #ef4444;
+      --border: #223141;
+      --shadow: 0 10px 30px rgba(0,0,0,.35);
+      --radius: 14px;
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{
+      margin:0;
+      font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, "Apple Color Emoji", "Segoe UI Emoji";
+      color: var(--text);
+      background:
+        radial-gradient(1200px 600px at 20% -10%, rgba(59,130,246,.18), transparent 60%),
+        radial-gradient(900px 500px at 120% 10%, rgba(34,197,94,.12), transparent 60%),
+        linear-gradient(180deg, #0a0c10 0%, #0a0c10 60vh, #07090d 100%);
+      background-color: var(--bg);
+    }
+    header{
+      padding: 40px 16px 24px;
+      text-align: center;
+    }
+    .title{
+      display:inline-flex; align-items:center; gap:12px;
+      font-weight: 800; font-size: clamp(26px, 3.5vw, 38px);
+      letter-spacing:.3px;
+    }
+    .title .logo{
+      width: 42px; height: 42px; border-radius: 10px;
+      display:grid; place-items:center;
+      background: linear-gradient(135deg, var(--brand), var(--brand-2));
+      box-shadow: 0 8px 26px rgba(59,130,246,.35), inset 0 0 24px rgba(255,255,255,.12);
+    }
+    .subtitle{
+      margin:10px auto 0; max-width: 700px; color:var(--muted);
+      font-size: clamp(14px, 1.9vw, 16px);
+    }
+    .wrap{max-width: 980px; margin: 0 auto; padding: 0 16px 80px;}
+    .card{
+      background: linear-gradient(180deg, var(--panel) 0%, var(--panel-2) 100%);
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow);
+      border-radius: var(--radius);
+      padding: 18px;
+    }
+    .grid{
+      display:grid; gap:16px;
+      grid-template-columns: 1fr;
+    }
+    @media(min-width: 980px){
+      .grid{grid-template-columns: 1.1fr .9fr;}
+    }
+    .drop{
+      border: 2px dashed #2b3a4b;
+      border-radius: 12px;
+      padding: 26px 16px;
+      text-align:center;
+      background: rgba(255,255,255,.02);
+      transition: border-color .15s, background .15s, transform .15s;
+      cursor: pointer;
+    }
+    .drop:hover{background: rgba(255,255,255,.03)}
+    .drop.dragover{
+      border-color: var(--brand);
+      background: rgba(59,130,246,.06);
+      transform: scale(1.01);
+    }
+    .drop .big{
+      font-size: 18px; font-weight:700;
+    }
+    .drop .small{
+      margin-top:6px; color:var(--muted); font-size: 13px;
+    }
+    .controls{
+      display:flex; gap:10px; flex-wrap: wrap; align-items:center; margin-top:14px;
+    }
+    .btn{
+      appearance:none; border:1px solid #27405a; color:var(--text);
+      background: linear-gradient(180deg, #16202b, #0f1620);
+      border-radius: 10px; padding:10px 14px; font-weight:700; cursor:pointer;
+      transition: transform .06s ease, filter .1s ease, border-color .1s;
+    }
+    .btn:hover{filter:brightness(1.04)}
+    .btn:active{transform: translateY(1px) scale(.99)}
+    .btn.primary{
+      border-color: #2555b1;
+      background: linear-gradient(180deg, #2455c0, #1b3f93);
+      box-shadow: 0 8px 18px rgba(59,130,246,.25), inset 0 0 22px rgba(255,255,255,.08);
+    }
+    .btn.green{
+      border-color: #1b7d41;
+      background: linear-gradient(180deg, #1ea452, #177a3e);
+      box-shadow: 0 8px 18px rgba(34,197,94,.25), inset 0 0 22px rgba(255,255,255,.08);
+    }
+    .btn.danger{
+      border-color:#8b1c1c; background: linear-gradient(180deg, #b72f2f, #8f2424);
+      box-shadow: 0 8px 18px rgba(239,68,68,.2), inset 0 0 22px rgba(255,255,255,.08);
+    }
+    .btn.small{padding:8px 10px; font-weight:600; font-size: 13px;}
+    .hint{color:var(--muted); font-size:12.5px}
+    .row{display:flex; gap:10px; align-items:center; flex-wrap:wrap}
+    .spacer{flex:1}
+    .hidden{display:none !important}
+    .chip{
+      display:inline-flex; align-items:center; gap:8px;
+      padding:6px 10px; border-radius: 999px;
+      background: rgba(59,130,246,.1); border:1px solid rgba(59,130,246,.25);
+      color: var(--brand-2); font-weight:700; font-size:12px;
+    }
+    label.switch{display:inline-flex; gap:10px; align-items:center; cursor:pointer}
+    .switch input{appearance:none; width:38px; height:22px; background:#334150; border-radius:999px; position:relative; outline:none; transition:background .15s}
+    .switch input::after{
+      content:""; position:absolute; top:3px; left:3px; width:16px; height:16px; border-radius:50%;
+      background: #cfd8e3; transition: transform .15s;
+    }
+    .switch input:checked{background:#2b7d3b}
+    .switch input:checked::after{transform: translateX(16px)}
+    .previews{
+      display:flex; gap:8px; flex-wrap:wrap; margin-top:10px;
+    }
+    .thumb{
+      width:110px; background:#0b0f14; border:1px solid #223141; border-radius:10px; overflow:hidden;
+      display:flex; flex-direction:column;
+    }
+    .thumb img{width:100%; height:80px; object-fit:cover; display:block}
+    .thumb .name{padding:6px 8px; font-size:11px; color:#b8c2cd; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+    .panel{
+      background: rgba(255,255,255,.02);
+      border:1px solid var(--border); border-radius: 12px; padding:12px;
+    }
+    .progress{
+      height: 12px; border-radius: 999px; background:#14202c; overflow:hidden; border:1px solid #233244;
+    }
+    .bar{
+      height:100%; width:0%;
+      background: linear-gradient(90deg, var(--brand) 0%, var(--brand-2) 100%);
+      transition: width .15s ease;
+    }
+    textarea{
+      width:100%; min-height: 280px; resize: vertical; color:var(--text);
+      background: #0a0f14; border:1px solid #233244; border-radius: 12px; padding:12px 12px;
+      font: 14px/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+      box-shadow: inset 0 0 0 rgba(0,0,0,0);
+    }
+    .footer{
+      margin-top: 18px; color: var(--muted); font-size: 12.5px; text-align: center;
+    }
+    .kbd{
+      border:1px solid #304154; background:#0e1620; padding:2px 6px; border-radius:6px; font-family:inherit; font-size: 12px;
+    }
+    .small-note{ color: var(--muted); font-size: 12.5px; margin-top: 8px;}
+
+    /* Makers section */
+    .makers-card .section-title{ font-weight:800; margin-bottom:8px; }
+    .makers{
+      display:grid; gap:10px; grid-template-columns: 1fr;
+    }
+    @media (min-width: 680px){
+      .makers{ grid-template-columns: 1fr 1fr; }
+    }
+    .person{
+      display:flex; align-items:center; gap:12px;
+      padding:10px; border:1px solid var(--border); border-radius:12px;
+      background: rgba(255,255,255,.02);
+    }
+    .avatar{
+      width:40px; height:40px; border-radius:50%;
+      display:grid; place-items:center; font-weight:800;
+      background: linear-gradient(135deg, var(--brand), var(--brand-2));
+      color:#fff;
+      box-shadow: 0 6px 14px rgba(59,130,246,.25), inset 0 0 18px rgba(255,255,255,.12);
+    }
+    .info{display:flex; flex-direction:column; gap:2px}
+    .name{font-weight:700}
+    .detail{color:var(--muted); font-size:13px}
+  </style>
+</head>
+<body>
+  <header>
+    <div class="title">
+      <span class="logo" aria-hidden="true">📝</span>
+      Handwritten Notes Digitizer
+    </div>
+    <div class="subtitle">
+      Turn scribbles into searchable text. Works in your browser—no sign-up needed.
+    </div>
+  </header>
+
+  <div class="wrap">
+    <div class="grid">
+      <!-- Left: Input and controls -->
+      <div class="card">
+        <div id="dropzone" class="drop" role="button" tabindex="0" aria-label="Upload images">
+          <div class="big">Drag & drop images here, or click to choose</div>
+          <div class="small">JPEG/PNG, clear and well-lit works best. You can also paste an image with <span class="kbd">Ctrl</span> + <span class="kbd">V</span>.</div>
+        </div>
+
+        <input id="fileInput" type="file" accept="image/*" multiple capture="environment" class="hidden" />
+
+        <div class="previews" id="previews"></div>
+
+        <div class="panel" style="margin-top:14px">
+          <div class="row">
+            <label class="switch">
+              <input type="checkbox" id="enhanceToggle" />
+              <span>Enhance for handwriting</span>
+            </label>
+            <div class="spacer"></div>
+            <span class="chip" title="Optical Character Recognition runs on-device">OCR On‑Device</span>
+          </div>
+          <div class="small-note">
+            Tip: If results are rough, toggle “Enhance for handwriting,” re-scan with better lighting, or try a darker pen.
+          </div>
+        </div>
+
+        <div class="controls">
+          <button id="startBtn" class="btn primary">Digitize</button>
+          <button id="clearBtn" class="btn danger">Clear</button>
+          <button id="sampleBtn" class="btn">Try a sample</button>
+          <span id="fileCount" class="hint"></span>
+        </div>
+
+        <div class="panel" style="margin-top:10px">
+          <div class="row" style="gap:14px; align-items:flex-start">
+            <div style="min-width:120px; font-weight:700;">Status</div>
+            <div class="spacer">
+              <div id="statusText" class="hint">Idle</div>
+              <div class="progress" style="margin-top:8px"><div id="bar" class="bar"></div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right: Output -->
+      <div class="card">
+        <div class="row" style="margin-bottom:8px">
+          <div style="font-weight:800">Output</div>
+          <div class="spacer"></div>
+          <button id="copyBtn" class="btn small green">Copy</button>
+          <button id="saveTxtBtn" class="btn small">Download .txt</button>
+          <button id="saveMdBtn" class="btn small">Download .md</button>
+        </div>
+        <textarea id="output" placeholder="Recognized text will appear here…"></textarea>
+        <div class="footer">
+          First run downloads the OCR engine; subsequent runs are faster. For best results, keep pages flat and in good light.
+        </div>
+      </div>
+    </div>
+
+    <!-- Makers section -->
+    <div class="card makers-card" style="margin-top:16px">
+      <div class="section-title">Makers</div>
+      <div class="makers">
+        <div class="person">
+          <div class="avatar" aria-hidden="true">RD</div>
+          <div class="info">
+            <div class="name">Rakshit Dhama</div>
+            <div class="detail">Co‑creator</div>
+          </div>
+        </div>
+        <div class="person">
+          <div class="avatar" aria-hidden="true">RS</div>
+          <div class="info">
+            <div class="name">Rajat Singh</div>
+            <div class="detail">Co‑creator</div>
+          </div>
+        </div>
+        <div class="person">
+          <div class="avatar" aria-hidden="true">KB</div>
+          <div class="info">
+            <div class="name">Krish Baisla</div>
+            <div class="detail">Co‑creator</div>
+          </div>
+        </div>
+        <div class="person">
+          <div class="avatar" aria-hidden="true">MV</div>
+          <div class="info">
+            <div class="name">Madhur Vaibhav</div>
+            <div class="detail">Co‑creator</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Tesseract.js OCR engine (from CDN) -->
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@4/dist/tesseract.min.js"></script>
+
+  <script>
+    // Elements
+    const dropzone = document.getElementById('dropzone');
+    const fileInput = document.getElementById('fileInput');
+    const previews = document.getElementById('previews');
+    const startBtn = document.getElementById('startBtn');
+    const clearBtn = document.getElementById('clearBtn');
+    const sampleBtn = document.getElementById('sampleBtn');
+    const statusText = document.getElementById('statusText');
+    const bar = document.getElementById('bar');
+    const output = document.getElementById('output');
+    const copyBtn = document.getElementById('copyBtn');
+    const saveTxtBtn = document.getElementById('saveTxtBtn');
+    const saveMdBtn = document.getElementById('saveMdBtn');
+    const fileCount = document.getElementById('fileCount');
+    const enhanceToggle = document.getElementById('enhanceToggle');
+
+    let queue = [];
+    let processing = false;
+
+    function setStatus(text){ statusText.textContent = text; }
+    function setProgress(p){ bar.style.width = Math.max(0, Math.min(100, p*100)).toFixed(1) + '%'; }
+    function resetProgress(){ setStatus('Idle'); setProgress(0); }
+    function isImage(file){ return file && file.type && file.type.startsWith('image/'); }
+
+    function addPreview(file, src){
+      const wrap = document.createElement('div');
+      wrap.className = 'thumb';
+      const img = document.createElement('img');
+      img.src = src;
+      const name = document.createElement('div');
+      name.className = 'name';
+      name.textContent = file.name || 'pasted-image';
+      wrap.appendChild(img); wrap.appendChild(name);
+      previews.appendChild(wrap);
+    }
+    function updateFileCount(){
+      if(queue.length === 0){ fileCount.textContent = ''; return; }
+      const count = queue.length;
+      fileCount.textContent = count === 1 ? '1 image ready' : `${count} images ready`;
+    }
+    function readAsDataURL(file){
+      return new Promise((resolve, reject)=>{
+        const r = new FileReader();
+        r.onload = () => resolve(r.result);
+        r.onerror = reject;
+        r.readAsDataURL(file);
+      });
+    }
+    function loadImage(src){
+      return new Promise((resolve, reject)=>{
+        const img = new Image();
+        img.onload = () => resolve(img);
+        img.onerror = reject;
+        img.src = src;
+      });
+    }
+    function scaleToMax(img, maxDim=2000){
+      const {width, height} = img;
+      const scale = Math.min(1, maxDim / Math.max(width, height));
+      const w = Math.round(width * scale);
+      const h = Math.round(height * scale);
+      const canvas = document.createElement('canvas');
+      canvas.width = w; canvas.height = h;
+      const ctx = canvas.getContext('2d');
+      ctx.imageSmoothingQuality = 'high';
+      ctx.drawImage(img, 0, 0, w, h);
+      return canvas;
+    }
+    function enhanceCanvas(srcCanvas){
+      const canvas = document.createElement('canvas');
+      canvas.width = srcCanvas.width;
+      canvas.height = srcCanvas.height;
+      const ctx = canvas.getContext('2d');
+      const src = srcCanvas.getContext('2d').getImageData(0,0,srcCanvas.width, srcCanvas.height);
+      const dst = ctx.createImageData(src.width, src.height);
+      const contrast = 1.35;
+      const brightness = 5;
+      const threshold = 0;
+      const factor = (259 * (contrast*255 + 255)) / (255 * (259 - contrast*255));
+
+      for(let i=0;i<src.data.length;i+=4){
+        const r = src.data[i], g = src.data[i+1], b = src.data[i+2], a = src.data[i+3];
+        let y = 0.2126*r + 0.7152*g + 0.0722*b;
+        y = factor * (y - 128) + 128 + brightness;
+        if(threshold>0){ y = y > threshold ? 255 : 0; }
+        y = Math.max(0, Math.min(255, y));
+        dst.data[i] = dst.data[i+1] = dst.data[i+2] = y;
+        dst.data[i+3] = a;
+      }
+      ctx.putImageData(dst, 0, 0);
+      return canvas;
+    }
+    async function filesToQueue(fileList){
+      const files = Array.from(fileList).filter(isImage);
+      if(files.length === 0) return;
+      const limited = files.slice(0, 12);
+      for(const f of limited){
+        const dataURL = await readAsDataURL(f);
+        addPreview(f, dataURL);
+        queue.push(f);
+      }
+      updateFileCount();
+    }
+    async function pasteItemsToQueue(items){
+      const images = [];
+      for(const item of items){
+        if(item.type && item.type.startsWith('image/')){
+          images.push(item.getAsFile());
+        }
+      }
+      if(images.length === 0) return;
+      await filesToQueue(images);
+    }
+    async function recognizeImageSource(file){
+      const dataURL = await readAsDataURL(file);
+      const img = await loadImage(dataURL);
+      let canvas = scaleToMax(img, 2200);
+      if(enhanceToggle.checked){
+        canvas = enhanceCanvas(canvas);
+      }
+      return canvas;
+    }
+    function appendOutput(text, heading){
+      const sep = heading ? `\n\n--- ${heading} ---\n` : '\n';
+      output.value += (output.value.trim().length ? sep : '') + text.trim() + '\n';
+    }
+    function enableUI(enabled){
+      startBtn.disabled = !enabled;
+      clearBtn.disabled = !enabled;
+      sampleBtn.disabled = !enabled;
+      fileInput.disabled = !enabled;
+    }
+    async function runOCRQueue(){
+      if(processing) return;
+      if(queue.length === 0){
+        setStatus('No images selected. Add one to begin.');
+        return;
+      }
+      processing = true;
+      enableUI(false);
+      setProgress(0);
+
+      let idx = 0;
+      for(const file of queue){
+        idx++;
+        const name = file.name || `image-${idx}`;
+        setStatus(`Preparing "${name}" (${idx}/${queue.length})…`);
+        const t0 = performance.now();
+        const canvas = await recognizeImageSource(file);
+
+        setStatus(`Recognizing "${name}" (${idx}/${queue.length})…`);
+        try{
+          const { data } = await Tesseract.recognize(
+            canvas,
+            'eng',
+            {
+              logger: m => {
+                if(m && typeof m.progress === 'number'){
+                  setProgress(m.progress);
+                }
+                if(m && m.status){
+                  const nice = m.status.replace(/\b\w/g, s=>s.toUpperCase());
+                  setStatus(`${nice} – ${name} (${idx}/${queue.length})`);
+                }
+              }
+            }
+          );
+          const t1 = performance.now();
+          const secs = ((t1 - t0)/1000).toFixed(1);
+          appendOutput(data.text || '', `${name} • ${secs}s`);
+        }catch(err){
+          console.error(err);
+          appendOutput(`[Error processing ${name}: ${err?.message || err}]`);
+        }
+      }
+
+      setStatus('Done');
+      setProgress(1);
+      queue = [];
+      updateFileCount();
+      setTimeout(resetProgress, 800);
+      enableUI(true);
+      processing = false;
+    }
+    function download(filename, text){
+      const blob = new Blob([text], {type:'text/plain;charset=utf-8'});
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = filename;
+      document.body.appendChild(a); a.click();
+      setTimeout(()=>{ URL.revokeObjectURL(url); a.remove(); }, 0);
+    }
+
+    dropzone.addEventListener('click', ()=> fileInput.click());
+    dropzone.addEventListener('keydown', (e)=>{ if(e.key === 'Enter' || e.key === ' '){ e.preventDefault(); fileInput.click(); }});
+    dropzone.addEventListener('dragover', (e)=>{ e.preventDefault(); dropzone.classList.add('dragover'); });
+    dropzone.addEventListener('dragleave', ()=> dropzone.classList.remove('dragover'));
+    dropzone.addEventListener('drop', async (e)=>{
+      e.preventDefault(); dropzone.classList.remove('dragover');
+      await filesToQueue(e.dataTransfer.files);
+    });
+
+    fileInput.addEventListener('change', async (e)=>{
+      await filesToQueue(e.target.files);
+    });
+
+    window.addEventListener('paste', async (e)=>{
+      const items = e.clipboardData?.items || [];
+      await pasteItemsToQueue(items);
+    });
+
+    startBtn.addEventListener('click', runOCRQueue);
+    clearBtn.addEventListener('click', ()=>{
+      previews.innerHTML = '';
+      queue = [];
+      updateFileCount();
+      output.value = '';
+      resetProgress();
+    });
+
+    copyBtn.addEventListener('click', async ()=>{
+      try{
+        await navigator.clipboard.writeText(output.value);
+        setStatus('Copied to clipboard');
+      }catch{
+        setStatus('Copy failed (permission denied)');
+      }
+      setTimeout(resetProgress, 700);
+    });
+
+    saveTxtBtn.addEventListener('click', ()=> download('digitized-notes.txt', output.value));
+    saveMdBtn.addEventListener('click', ()=> download('digitized-notes.md', output.value));
+
+    // Sample image
+    const sampleBtnRef = sampleBtn;
+    sampleBtnRef.addEventListener('click', async ()=>{
+      const svg = `
+        <svg xmlns='http://www.w3.org/2000/svg' width='900' height='500'>
+          <rect width='100%' height='100%' fill='white'/>
+          <g transform='translate(40,60)'>
+            <text x='0' y='0' font-size='48' font-family='Comic Sans MS, "Segoe Print", "Bradley Hand", cursive' fill='#111'>Meeting Notes</text>
+            <text x='0' y='70' font-size='34' font-family='Comic Sans MS, "Segoe Print", cursive' fill='#111'>- buy markers + sticky notes</text>
+            <text x='0' y='120' font-size='34' font-family='Comic Sans MS, "Segoe Print", cursive' fill='#111'>- finalize sprint goals (Mon)</text>
+            <text x='0' y='170' font-size='34' font-family='Comic Sans MS, "Segoe Print", cursive' fill='#111'>- send recap to team</text>
+            <text x='0' y='220' font-size='34' font-family='Comic Sans MS, "Segoe Print", cursive' fill='#111'>- book room A @ 2pm</text>
+          </g>
+        </svg>`;
+      const url = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+      const img = await loadImage(url);
+      const canvas = document.createElement('canvas');
+      canvas.width = 1200; canvas.height = 800;
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = '#fff'; ctx.fillRect(0,0,canvas.width, canvas.height);
+      ctx.drawImage(img, 80, 80, canvas.width-160, canvas.height-160);
+
+      canvas.toBlob(async (blob)=>{
+        const file = new File([blob], 'sample-note.png', {type:'image/png'});
+        const dataURL = await readAsDataURL(file);
+        addPreview(file, dataURL);
+        queue.push(file);
+        updateFileCount();
+      }, 'image/png', 0.95);
+    });
+
+    setStatus('Ready. Add an image to begin.');
+  </script>
+</body>
+</html>
